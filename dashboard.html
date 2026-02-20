@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GoFlow E-Invoicing — Live Dashboard</title>
+  <meta name="description" content="Real-time monitoring dashboard for GoFlow Factur-X e-invoicing system">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box
+    }
+
+    @font-face {
+      font-family: 'Inter';
+      src: local('Inter')
+    }
+
+    :root {
+      --bg: #0f1117;
+      --card: #1a1d2e;
+      --card-border: #2a2d3e;
+      --text: #e4e6f0;
+      --text-dim: #8b8ea0;
+      --accent: #6c5ce7;
+      --green: #00d2a0;
+      --yellow: #ffc048;
+      --red: #ff6b6b;
+      --blue: #4fc3f7;
+      --radius: 12px;
+    }
+
+    body {
+      font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 20px
+    }
+
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 20px 0;
+      border-bottom: 1px solid var(--card-border);
+      margin-bottom: 24px
+    }
+
+    header h1 {
+      font-size: 1.5rem;
+      background: linear-gradient(135deg, var(--accent), var(--blue));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent
+    }
+
+    header .status {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: .85rem;
+      color: var(--text-dim)
+    }
+
+    header .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+      animation: pulse 2s infinite
+    }
+
+    @keyframes pulse {
+
+      0%,
+      100% {
+        opacity: 1
+      }
+
+      50% {
+        opacity: .4
+      }
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 16px;
+      margin-bottom: 24px
+    }
+
+    .kpi {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius);
+      padding: 20px;
+      transition: transform .2s, box-shadow .2s
+    }
+
+    .kpi:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 24px rgba(0, 0, 0, .3)
+    }
+
+    .kpi .label {
+      font-size: .75rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text-dim);
+      margin-bottom: 8px
+    }
+
+    .kpi .value {
+      font-size: 2rem;
+      font-weight: 700;
+      line-height: 1
+    }
+
+    .kpi .sub {
+      font-size: .75rem;
+      color: var(--text-dim);
+      margin-top: 6px
+    }
+
+    .kpi.green .value {
+      color: var(--green)
+    }
+
+    .kpi.yellow .value {
+      color: var(--yellow)
+    }
+
+    .kpi.red .value {
+      color: var(--red)
+    }
+
+    .kpi.blue .value {
+      color: var(--blue)
+    }
+
+    .health-bar {
+      display: flex;
+      gap: 12px;
+      margin-bottom: 24px;
+      flex-wrap: wrap
+    }
+
+    .health-item {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius);
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: 1;
+      min-width: 180px
+    }
+
+    .health-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%
+    }
+
+    .health-dot.healthy {
+      background: var(--green)
+    }
+
+    .health-dot.degraded {
+      background: var(--yellow)
+    }
+
+    .health-dot.down {
+      background: var(--red)
+    }
+
+    .health-item .name {
+      font-weight: 600;
+      text-transform: uppercase;
+      font-size: .8rem
+    }
+
+    .health-item .ms {
+      font-size: .75rem;
+      color: var(--text-dim)
+    }
+
+    .panels {
+      display: grid;
+      grid-template-columns: 2fr 1fr;
+      gap: 16px;
+      margin-bottom: 24px
+    }
+
+    @media(max-width:768px) {
+      .panels {
+        grid-template-columns: 1fr
+      }
+    }
+
+    .panel {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius);
+      padding: 20px
+    }
+
+    .panel h2 {
+      font-size: .9rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text-dim);
+      margin-bottom: 16px
+    }
+
+    .chart-container {
+      position: relative;
+      height: 260px
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse
+    }
+
+    th,
+    td {
+      padding: 8px 12px;
+      text-align: left;
+      font-size: .8rem;
+      border-bottom: 1px solid var(--card-border)
+    }
+
+    th {
+      color: var(--text-dim);
+      font-weight: 600;
+      text-transform: uppercase;
+      font-size: .7rem;
+      letter-spacing: 1px
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: .7rem;
+      font-weight: 600
+    }
+
+    .badge.success {
+      background: rgba(0, 210, 160, .15);
+      color: var(--green)
+    }
+
+    .badge.failure {
+      background: rgba(255, 107, 107, .15);
+      color: var(--red)
+    }
+
+    .badge.pending {
+      background: rgba(255, 192, 72, .15);
+      color: var(--yellow)
+    }
+
+    .sla-section {
+      display: flex;
+      gap: 16px;
+      margin-bottom: 24px;
+      flex-wrap: wrap
+    }
+
+    .sla-card {
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius);
+      padding: 16px;
+      flex: 1;
+      min-width: 150px;
+      text-align: center
+    }
+
+    .sla-card .pct {
+      font-size: 2rem;
+      font-weight: 700
+    }
+
+    .sla-card .label {
+      font-size: .7rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: var(--text-dim);
+      margin-top: 4px
+    }
+
+    .footer {
+      text-align: center;
+      padding: 16px;
+      color: var(--text-dim);
+      font-size: .75rem;
+      border-top: 1px solid var(--card-border)
+    }
+
+    .error-text {
+      color: var(--red);
+      font-size: .85rem;
+      padding: 12px;
+      text-align: center
+    }
+
+    canvas {
+      max-height: 260px
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container">
+    <header>
+      <h1>GoFlow E-Invoicing</h1>
+      <div class="status">
+        <div class="dot" id="liveDot"></div><span id="lastUpdate">Loading...</span>
+      </div>
+    </header>
+
+    <div class="kpi-grid" id="kpiGrid">
+      <div class="kpi blue">
+        <div class="label">Invoices (24h)</div>
+        <div class="value" id="kpiTotal">—</div>
+        <div class="sub" id="kpiTotalSub"></div>
+      </div>
+      <div class="kpi green" id="kpiRateCard">
+        <div class="label">Success Rate</div>
+        <div class="value" id="kpiRate">—</div>
+        <div class="sub">Last 24 hours</div>
+      </div>
+      <div class="kpi yellow" id="kpiQueueCard">
+        <div class="label">Queue Depth</div>
+        <div class="value" id="kpiQueue">—</div>
+        <div class="sub">Pending invoices</div>
+      </div>
+      <div class="kpi red" id="kpiDlqCard">
+        <div class="label">DLQ Count</div>
+        <div class="value" id="kpiDlq">—</div>
+        <div class="sub">Failures (24h)</div>
+      </div>
+      <div class="kpi blue" id="kpiDurationCard">
+        <div class="label">Avg Duration</div>
+        <div class="value" id="kpiDuration">—</div>
+        <div class="sub">Processing time</div>
+      </div>
+    </div>
+
+    <div class="health-bar" id="healthBar">
+      <div style="color:var(--text-dim);font-size:.85rem">Loading health data...</div>
+    </div>
+
+    <div class="panels">
+      <div class="panel">
+        <h2>Hourly Volume (24h)</h2>
+        <div class="chart-container"><canvas id="volumeChart"></canvas></div>
+      </div>
+      <div class="panel">
+        <h2>Recent Processing Logs</h2>
+        <div id="logsTable">
+          <div class="error-text">Loading...</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="sla-section" id="slaSection">
+      <div class="sla-card">
+        <div class="pct" id="slaPct">—</div>
+        <div class="label">SLA Today</div>
+      </div>
+      <div class="sla-card">
+        <div class="pct" id="uptimePct">—</div>
+        <div class="label">Uptime Today</div>
+      </div>
+      <div class="sla-card">
+        <div class="pct" id="slaMet">—</div>
+        <div class="label">SLA Met</div>
+      </div>
+      <div class="sla-card">
+        <div class="pct" id="slaBreach">—</div>
+        <div class="label">SLA Breach</div>
+      </div>
+    </div>
+
+    <div class="panel" style="margin-bottom:24px">
+      <h2>Recent Alerts</h2>
+      <div id="alertsTable">
+        <div class="error-text">Loading...</div>
+      </div>
+    </div>
+
+    <div class="footer">
+      GoFlow E-Invoicing Dashboard &mdash; Auto-refreshes every 60s &mdash;
+      <span id="envInfo"></span>
+    </div>
+  </div>
+
+  <!-- 
+  ===========================================================
+  DEPLOYMENT INSTRUCTIONS (Vercel / Netlify)
+  ===========================================================
+  
+  OPTION A — Vercel (recommended):
+  1. Go to https://vercel.com and sign in with GitHub
+  2. Click "Add New Project" → "Import Third-Party Git Repository" or drag-drop
+  3. Create a folder with just this file as index.html
+  4. Drop the folder into Vercel's upload area
+  5. Done! Your dashboard is live at https://your-project.vercel.app
+
+  OPTION B — Netlify:
+  1. Go to https://app.netlify.com/drop
+  2. Create a folder containing this file renamed to index.html
+  3. Drag the folder onto the Netlify drop zone
+  4. Your site is live at a random .netlify.app URL
+  5. Optional: set a custom domain in Site Settings → Domain Management
+-->
+
+  <script>
+    // ============================================================
+    // CONFIGURATION — Edit these values
+    // ============================================================
+    const SUPABASE_URL = 'https://wuoylhhivmyxzdovsxnr.supabase.co';
+    const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Ind1b3lsaGhpdm15eHpkb3ZzeG5yIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzEzMjMwNjQsImV4cCI6MjA4Njg5OTA2NH0.JUUAHaKXiu2lek6APiN1CuDIoiJ8moZnZwXv6_DUSEo';
+    const REFRESH_MS = 60000;
+
+    const headers = () => ({
+      'apikey': SUPABASE_ANON,
+      'Authorization': 'Bearer ' + SUPABASE_ANON
+    });
+
+    async function api(path) {
+      const r = await fetch(SUPABASE_URL + path, { headers: headers() });
+      if (!r.ok) return null;
+      return r.json();
+    }
+
+    async function rpc(fn, body = {}) {
+      const r = await fetch(SUPABASE_URL + '/rest/v1/rpc/' + fn, {
+        method: 'POST',
+        headers: { ...headers(), 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+      if (!r.ok) return null;
+      return r.json();
+    }
+
+    // ============================================================
+    // INLINE CHART (no CDN dependency)
+    // ============================================================
+    class MiniChart {
+      constructor(canvas) {
+        this.canvas = canvas;
+        this.ctx = canvas.getContext('2d');
+        this.data = [];
+      }
+
+      setData(labels, successData, failureData) {
+        this.labels = labels;
+        this.successData = successData;
+        this.failureData = failureData;
+        this.render();
+      }
+
+      render() {
+        const { ctx, canvas } = this;
+        const dpr = window.devicePixelRatio || 1;
+        const rect = canvas.parentElement.getBoundingClientRect();
+        canvas.width = rect.width * dpr;
+        canvas.height = rect.height * dpr;
+        canvas.style.width = rect.width + 'px';
+        canvas.style.height = rect.height + 'px';
+        ctx.scale(dpr, dpr);
+        const W = rect.width, H = rect.height;
+
+        ctx.clearRect(0, 0, W, H);
+        if (!this.labels || !this.labels.length) return;
+
+        const pad = { top: 20, right: 20, bottom: 40, left: 50 };
+        const plotW = W - pad.left - pad.right;
+        const plotH = H - pad.top - pad.bottom;
+        const n = this.labels.length;
+        const maxVal = Math.max(1, ...this.successData.map((s, i) => s + this.failureData[i]));
+
+        const barW = Math.min(24, (plotW / n) * 0.6);
+        const gap = plotW / n;
+
+        // Y axis
+        ctx.strokeStyle = '#2a2d3e'; ctx.lineWidth = 1;
+        const ySteps = 5;
+        for (let i = 0; i <= ySteps; i++) {
+          const y = pad.top + plotH - (i / ySteps) * plotH;
+          ctx.beginPath(); ctx.moveTo(pad.left, y); ctx.lineTo(W - pad.right, y); ctx.stroke();
+          ctx.fillStyle = '#8b8ea0'; ctx.font = '10px sans-serif'; ctx.textAlign = 'right';
+          ctx.fillText(Math.round(maxVal * i / ySteps), pad.left - 6, y + 3);
+        }
+
+        // Bars
+        for (let i = 0; i < n; i++) {
+          const x = pad.left + gap * i + gap / 2 - barW / 2;
+          const sH = (this.successData[i] / maxVal) * plotH;
+          const fH = (this.failureData[i] / maxVal) * plotH;
+          const baseY = pad.top + plotH;
+
+          // Success (green)
+          ctx.fillStyle = '#00d2a0';
+          ctx.beginPath();
+          const sRad = Math.min(4, barW / 2);
+          if (fH === 0 && sH > 0) {
+            roundRect(ctx, x, baseY - sH, barW, sH, sRad);
+          } else {
+            ctx.fillRect(x, baseY - sH, barW, sH);
+          }
+          ctx.fill();
+
+          // Failure (red, stacked on top)
+          if (fH > 0) {
+            ctx.fillStyle = '#ff6b6b';
+            ctx.beginPath();
+            roundRect(ctx, x, baseY - sH - fH, barW, fH, sRad);
+            ctx.fill();
+          }
+
+          // X label
+          ctx.fillStyle = '#8b8ea0'; ctx.font = '9px sans-serif'; ctx.textAlign = 'center';
+          ctx.fillText(this.labels[i], x + barW / 2, baseY + 16);
+        }
+
+        // Legend
+        ctx.fillStyle = '#00d2a0'; ctx.fillRect(W - 140, 6, 10, 10);
+        ctx.fillStyle = '#e4e6f0'; ctx.font = '11px sans-serif'; ctx.textAlign = 'left';
+        ctx.fillText('Success', W - 126, 15);
+        ctx.fillStyle = '#ff6b6b'; ctx.fillRect(W - 70, 6, 10, 10);
+        ctx.fillStyle = '#e4e6f0'; ctx.fillText('Failure', W - 56, 15);
+      }
+    }
+
+    function roundRect(ctx, x, y, w, h, r) {
+      if (h < r * 2) r = h / 2;
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r);
+      ctx.arcTo(x + w, y + h, x, y + h, 0);
+      ctx.arcTo(x, y + h, x, y, 0);
+      ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    const chart = new MiniChart(document.getElementById('volumeChart'));
+
+    // ============================================================
+    // DATA FETCHING
+    // ============================================================
+    async function refresh() {
+      try {
+        // Dashboard metrics RPC
+        const m = await rpc('get_dashboard_metrics');
+        if (m) {
+          // KPIs
+          const total = m.last_24h?.total || 0;
+          const rate = m.last_24h?.success_rate;
+          document.getElementById('kpiTotal').textContent = total;
+          document.getElementById('kpiTotalSub').textContent = total === 1 ? '1 invoice' : total + ' invoices';
+
+          if (rate !== null && rate !== undefined) {
+            document.getElementById('kpiRate').textContent = rate + '%';
+            const card = document.getElementById('kpiRateCard');
+            card.className = 'kpi ' + (rate >= 95 ? 'green' : rate >= 85 ? 'yellow' : 'red');
+          }
+
+          document.getElementById('kpiQueue').textContent = m.queue_depth ?? '—';
+          const qCard = document.getElementById('kpiQueueCard');
+          qCard.className = 'kpi ' + ((m.queue_depth || 0) > 10 ? 'red' : (m.queue_depth || 0) > 5 ? 'yellow' : 'green');
+
+          document.getElementById('kpiDlq').textContent = m.dlq_count ?? '—';
+          const dCard = document.getElementById('kpiDlqCard');
+          dCard.className = 'kpi ' + ((m.dlq_count || 0) > 5 ? 'red' : (m.dlq_count || 0) > 0 ? 'yellow' : 'green');
+
+          // Health
+          if (m.last_health && m.last_health.length) {
+            const hb = document.getElementById('healthBar');
+            hb.innerHTML = m.last_health.map(h =>
+              '<div class="health-item">' +
+              '<div class="health-dot ' + h.status + '"></div>' +
+              '<div><div class="name">' + h.service + '</div>' +
+              '<div class="ms">' + (h.response_ms || '—') + 'ms</div></div>' +
+              '</div>'
+            ).join('');
+          }
+
+          // Hourly volume chart
+          if (m.hourly_volume && m.hourly_volume.length) {
+            const sorted = [...m.hourly_volume].sort((a, b) => a.period_start.localeCompare(b.period_start));
+            const labels = sorted.map(h => {
+              const d = new Date(h.period_start);
+              return d.getHours().toString().padStart(2, '0') + ':00';
+            });
+            chart.setData(labels, sorted.map(h => h.success_count || 0), sorted.map(h => h.failure_count || 0));
+          }
+
+          // SLA
+          if (m.sla_today) {
+            document.getElementById('slaPct').textContent = (m.sla_today.sla_pct ?? '—') + '%';
+            document.getElementById('slaPct').style.color = (m.sla_today.sla_pct || 0) >= 95 ? 'var(--green)' : 'var(--red)';
+            document.getElementById('uptimePct').textContent = (m.sla_today.uptime_pct ?? '—') + '%';
+            document.getElementById('uptimePct').style.color = (m.sla_today.uptime_pct || 0) >= 90 ? 'var(--green)' : 'var(--yellow)';
+            document.getElementById('slaMet').textContent = m.sla_today.sla_met_count ?? '—';
+            document.getElementById('slaBreach').textContent = m.sla_today.sla_breach_count ?? '—';
+            document.getElementById('slaBreach').style.color = (m.sla_today.sla_breach_count || 0) > 0 ? 'var(--red)' : 'var(--green)';
+          }
+        }
+
+        // Avg duration from processing_logs
+        const logs = await api('/rest/v1/processing_logs?status=eq.success&order=created_at.desc&limit=50&select=duration_ms');
+        if (logs && logs.length) {
+          const durations = logs.filter(l => l.duration_ms).map(l => l.duration_ms);
+          if (durations.length) {
+            const avg = Math.round(durations.reduce((a, b) => a + b, 0) / durations.length);
+            const formatted = avg >= 1000 ? (avg / 1000).toFixed(1) + 's' : avg + 'ms';
+            document.getElementById('kpiDuration').textContent = formatted;
+          }
+        }
+
+        // Recent processing logs table
+        const recentLogs = await api('/rest/v1/processing_logs?order=created_at.desc&limit=8&select=invoice_number,status,duration_ms,error_code,created_at');
+        if (recentLogs) {
+          let html = '<table><tr><th>Invoice</th><th>Status</th><th>Duration</th><th>Time</th></tr>';
+          for (const l of recentLogs) {
+            const dur = l.duration_ms ? (l.duration_ms >= 1000 ? (l.duration_ms / 1000).toFixed(1) + 's' : l.duration_ms + 'ms') : '—';
+            const badge = l.status === 'success' ? 'success' : 'failure';
+            const time = new Date(l.created_at).toLocaleTimeString();
+            html += '<tr><td>' + (l.invoice_number || '—') + '</td><td><span class="badge ' + badge + '">' + l.status + '</span></td><td>' + dur + '</td><td>' + time + '</td></tr>';
+          }
+          html += '</table>';
+          document.getElementById('logsTable').innerHTML = html;
+        }
+
+        // Recent alerts
+        const alerts = await api('/rest/v1/alert_history?order=fired_at.desc&limit=5&select=rule,level,message,fired_at');
+        if (alerts && alerts.length) {
+          let html = '<table><tr><th>Level</th><th>Rule</th><th>Message</th><th>Time</th></tr>';
+          for (const a of alerts) {
+            const badge = a.level === 'CRITICAL' ? 'failure' : 'pending';
+            const time = new Date(a.fired_at).toLocaleString();
+            html += '<tr><td><span class="badge ' + badge + '">' + a.level + '</span></td><td>' + a.rule + '</td><td>' + (a.message || '—') + '</td><td>' + time + '</td></tr>';
+          }
+          html += '</table>';
+          document.getElementById('alertsTable').innerHTML = html;
+        } else {
+          document.getElementById('alertsTable').innerHTML = '<div style="text-align:center;color:var(--text-dim);padding:20px">No alerts in history</div>';
+        }
+
+        // Update timestamp
+        document.getElementById('lastUpdate').textContent = 'Updated ' + new Date().toLocaleTimeString();
+        document.getElementById('liveDot').style.background = 'var(--green)';
+      } catch (e) {
+        document.getElementById('lastUpdate').textContent = 'Error: ' + e.message;
+        document.getElementById('liveDot').style.background = 'var(--red)';
+      }
+    }
+
+    // Initial load + interval
+    refresh();
+    setInterval(refresh, REFRESH_MS);
+    window.addEventListener('resize', () => chart.render());
+
+    document.getElementById('envInfo').textContent = 'Supabase: ' + SUPABASE_URL.split('//')[1].split('.')[0];
+  </script>
+</body>
+
+</html>
